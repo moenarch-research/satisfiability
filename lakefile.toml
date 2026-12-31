@@ -1,0 +1,26 @@
+name = "Satisfiability"
+version = "0.1.0"
+description = "Propositional satisfiability: a verified DPLL solver, resolution, unsatisfiable cores, Horn formulas and 2-SAT"
+keywords = ["SAT", "DPLL", "resolution", "unsatisfiable core", "Horn formulas"]
+homepage = "https://github.com/moenarch-research/satisfiability"
+license = "Apache-2.0"
+licenseFiles = ["LICENSE"]
+defaultTargets = ["Satisfiability"]
+testDriver = "SatisfiabilityTest"
+lintDriver = "batteries/runLinter"
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Satisfiability"
+
+[[lean_lib]]
+name = "SatisfiabilityTest"
+globs = ["SatisfiabilityTest.+"]
