@@ -4,6 +4,8 @@
 
 Propositional satisfiability: a verified DPLL solver, resolution, minimal unsatisfiable cores, Horn formulas and 2-SAT, in Lean 4 on top of Mathlib.
 
+**[Tour with examples](https://moenarch-research.github.io/satisfiability/)** · [all definitions and theorems](https://moenarch-research.github.io/satisfiability/reference/)
+
 ## Contents
 
 | Module | What it covers |
@@ -56,6 +58,15 @@ Nothing is proved about running times or about the length of proofs. In particul
 The theorem on 2-SAT characterises unsatisfiability by a cycle. A linear-time algorithm that finds the cycle is not given.
 
 The hitting set duality is proved for every property of finite sets that passes to subsets. An algorithm that lists all minimal unsatisfiable subsets is not given.
+
+## Related work
+
+* Lean itself contains `bv_decide`, which calls a fast external solver and checks its certificate with a verified checker. The literals here are those of its library `Std.Sat`.
+* [cslib-community/cslib-frontier](https://github.com/cslib-community/cslib-frontier) has a DPLL solver that returns a model or a certificate, a linear-time algorithm for 2-SAT, Horn formulas, and much on the length of resolution proofs, including Haken’s lower bound for the pigeonhole formulas.
+* [siddhartha-gadgil/Saturn](https://github.com/siddhartha-gadgil/Saturn) has a solver that returns a solution or a resolution tree. [karankashyap04/verified-sat-solver](https://github.com/karankashyap04/verified-sat-solver) and [TwoFX/lean-dpll](https://github.com/TwoFX/lean-dpll) (for Lean 3) are further DPLL solvers.
+* [google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers) has soundness and completeness of resolution for finitely many variables. [google-deepmind/formal-papers-2026](https://github.com/google-deepmind/formal-papers-2026) has the hitting set duality for sets of clauses.
+
+Here completeness of resolution and compactness are proved for infinite sets of clauses as well, and the hitting set duality for every property that passes to subsets. A verified extraction of a minimal core is included.
 
 ## Checks
 
