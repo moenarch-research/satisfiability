@@ -35,8 +35,8 @@ inductive Guest | dora | emil | fritz | greta | henry
 
 open Guest
 
-abbrev yes (x : Guest) : Std.Sat.Literal Guest := (x, true)
-abbrev no (x : Guest) : Std.Sat.Literal Guest := (x, false)
+abbrev yes (x : Guest) : Literal Guest := (x, true)
+abbrev no (x : Guest) : Literal Guest := (x, false)
 
 /-- The six wishes, in the order of the list. -/
 def wishes : CNF Guest :=
@@ -65,7 +65,7 @@ list, it describes a solution, in which everybody who is not mentioned stays at 
 `none` exactly if there is no solution.
 -/
 
-example {α : Type} [DecidableEq α] {F : CNF α} {M : List (Std.Sat.Literal α)}
+example {α : Type} [DecidableEq α] {F : CNF α} {M : List (Literal α)}
     (h : dpll F = some M) : Models (valuation M) (ofLists F : Set (Clause α)) :=
   models_of_dpll_eq_some h
 

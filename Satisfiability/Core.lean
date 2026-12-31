@@ -42,8 +42,6 @@ asking the solver each time. `isMUS_minimalCore` proves it correct.
 
 namespace Satisfiability
 
-open Std.Sat (Literal)
-
 universe u
 
 section Duality

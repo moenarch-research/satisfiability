@@ -10,13 +10,14 @@ Propositional satisfiability: a verified DPLL solver, resolution, minimal unsati
 
 | Module | What it covers |
 | --- | --- |
-| [`Satisfiability.Basic`](Satisfiability/Basic.lean) | literals from `Std.Sat`; clauses, satisfiability and entailment; agreement with `Std.Sat.CNF` |
+| [`Satisfiability.Basic`](Satisfiability/Basic.lean) | literals, clauses, satisfiability and entailment |
 | [`Satisfiability.Dpll`](Satisfiability/Dpll.lean) | unit propagation and pure literals; a DPLL solver that returns a model or `none`, with proofs of both answers; satisfiability and entailment become usable with `decide` |
 | [`Satisfiability.Compactness`](Satisfiability/Compactness.lean) | a set of clauses is satisfiable iff its finite subsets are |
 | [`Satisfiability.Resolution`](Satisfiability/Resolution.lean) | resolution is sound and refutation-complete, for finite and infinite sets of clauses; every clause that follows contains one that can be derived, unless it has opposite literals |
 | [`Satisfiability.Core`](Satisfiability/Core.lean) | minimal unsatisfiable subsets, maximal satisfiable subsets and minimal correction sets; the hitting set duality; a function that shrinks an unsatisfiable list of clauses to a minimal one |
 | [`Satisfiability.Horn`](Satisfiability/Horn.lean) | the least model of a set of Horn clauses; the sets of valuations that Horn clauses define are those closed under conjunction; unit propagation decides Horn formulas |
 | [`Satisfiability.TwoSat`](Satisfiability/TwoSat.lean) | clauses with at most two literals are unsatisfiable iff the implication graph has a cycle through a variable and its negation |
+| [`Satisfiability.StdSat`](Satisfiability/StdSat.lean) | translation of the formulas of Lean’s standard library, `Std.Sat.CNF`; satisfaction means the same |
 | [`Satisfiability.Pigeonhole`](Satisfiability/Pigeonhole.lean) | the pigeonhole formulas and when they are satisfiable |
 
 For example:
@@ -42,10 +43,10 @@ Add this to `lakefile.toml`:
 [[require]]
 name = "Satisfiability"
 git = "https://github.com/moenarch-research/satisfiability"
-rev = "v0.1.0"
+rev = "v0.2.0"
 ```
 
-Then `import Satisfiability`, or a single module. Version 0.1.0 is built with Lean 4.37.1 and Mathlib v4.37.1. Names may still change before 1.0.
+Then `import Satisfiability`, or a single module. Version 0.2.0 is built with Lean 4.37.1 and Mathlib v4.37.1. Names may still change before 1.0.
 
 ## Scope
 
@@ -61,7 +62,7 @@ The hitting set duality is proved for every property of finite sets that passes 
 
 ## Related work
 
-* Lean itself contains `bv_decide`, which calls a fast external solver and checks its certificate with a verified checker. The literals here are those of its library `Std.Sat`.
+* Lean itself contains `bv_decide`, which calls a fast external solver and checks its certificate with a verified checker. `Satisfiability.StdSat` translates the formulas that it uses.
 * [cslib-community/cslib-frontier](https://github.com/cslib-community/cslib-frontier) has a DPLL solver that returns a model or a certificate, a linear-time algorithm for 2-SAT, Horn formulas, and much on the length of resolution proofs, including Haken’s lower bound for the pigeonhole formulas.
 * [siddhartha-gadgil/Saturn](https://github.com/siddhartha-gadgil/Saturn) has a solver that returns a solution or a resolution tree. [karankashyap04/verified-sat-solver](https://github.com/karankashyap04/verified-sat-solver) and [TwoFX/lean-dpll](https://github.com/TwoFX/lean-dpll) (for Lean 3) are further DPLL solvers.
 * [google-deepmind/formal-papers](https://github.com/google-deepmind/formal-papers) has soundness and completeness of resolution for finitely many variables. [google-deepmind/formal-papers-2026](https://github.com/google-deepmind/formal-papers-2026) has the hitting set duality for sets of clauses.

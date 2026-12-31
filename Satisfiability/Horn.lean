@@ -38,8 +38,6 @@ also treats the propositional case.
 
 namespace Satisfiability
 
-open Std.Sat (Literal)
-
 universe u
 
 variable {α : Type u}
@@ -192,6 +190,7 @@ section
 
 variable [DecidableEq α]
 
+/-- Horn clauses stay Horn clauses if a literal is taken to be true. -/
 theorem isHorn_assign {F : CNF α} {l : Literal α} (hF : ∀ C ∈ F, IsHorn C.toFinset) :
     ∀ C ∈ assign l F, IsHorn C.toFinset := by
   intro C hC x y hx hy
@@ -199,6 +198,7 @@ theorem isHorn_assign {F : CNF α} {l : Literal α} (hF : ∀ C ∈ F, IsHorn C.
   simp only [List.mem_toFinset, List.mem_filter] at hx hy
   exact hF D (List.mem_filter.mp hD).1 x y (by simpa using hx.1) (by simpa using hy.1)
 
+/-- Unit propagation turns Horn clauses into Horn clauses. -/
 theorem isHorn_unitPropagation {F : CNF α} (hF : ∀ C ∈ F, IsHorn C.toFinset) :
     ∀ C ∈ (unitPropagation F).2, IsHorn C.toFinset := by
   unfold unitPropagation

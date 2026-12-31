@@ -1,5 +1,5 @@
 name = "Satisfiability"
-version = "0.1.0"
+version = "0.2.0"
 description = "Propositional satisfiability: a verified DPLL solver, resolution, unsatisfiable cores, Horn formulas and 2-SAT"
 keywords = ["SAT", "DPLL", "resolution", "unsatisfiable core", "Horn formulas"]
 homepage = "https://moenarch-research.github.io/satisfiability/"

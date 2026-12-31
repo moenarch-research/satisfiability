@@ -35,9 +35,9 @@ example : restrict (0, true) {{(0, true), (1, true)}, {(0, false), (1, true)}, {
     ({{(1, true)}, {(2, true)}} : Set (Clause ℕ)) := by
   have h₁ : (0, true) ∉ ({(0, false), (1, true)} : Clause ℕ) := by decide
   have h₂ : (0, true) ∉ ({(2, true)} : Clause ℕ) := by decide
-  have e₁ : ({(0, false), (1, true)} : Clause ℕ).erase (Std.Sat.Literal.negate (0, true)) =
+  have e₁ : ({(0, false), (1, true)} : Clause ℕ).erase (Literal.negate (0, true)) =
     {(1, true)} := by decide
-  have e₂ : ({(2, true)} : Clause ℕ).erase (Std.Sat.Literal.negate (0, true)) = {(2, true)} := by
+  have e₂ : ({(2, true)} : Clause ℕ).erase (Literal.negate (0, true)) = {(2, true)} := by
     decide
   ext D
   constructor
@@ -52,6 +52,39 @@ example : restrict (0, true) {{(0, true), (1, true)}, {(0, false), (1, true)}, {
 /-- `assign` does the same for lists. -/
 example : assign (0, true) [[(0, true), (1, true)], [(0, false), (1, true)], [(2, true)]] =
     ([[(1, true)], [(2, true)]] : CNF ℕ) := by decide
+
+/-! ### The parts of the solver -/
+
+/-- The size counts the literals with repetitions, and not the clauses. -/
+example : size ([[(0, true), (1, true)], [], [(0, true)]] : CNF ℕ) = 3 ∧
+    size ([[], []] : CNF ℕ) = 0 := by decide
+
+/-- The first clause with exactly one literal. -/
+example : findUnit ([[(0, true), (1, true)], [(2, false)], [(3, true)]] : CNF ℕ) = some (2, false) ∧
+    findUnit ([[(0, true), (1, true)], []] : CNF ℕ) = none := by decide
+
+/-- A literal is pure if its opposite does not occur. In the first formula `0` occurs with both
+signs and `1` only negatively. -/
+example : findPure ([[(0, true), (1, false)], [(0, false), (1, false)]] : CNF ℕ) =
+      some (1, false) ∧
+    findPure ([[(0, true), (1, false)], [(0, false), (1, true)]] : CNF ℕ) = none := by decide
+
+/-- The number bounds the steps of the propagation. Here three are possible, each because of the one
+before. -/
+example : let F : CNF ℕ := [[(0, false), (1, true)], [(1, false), (2, true)], [(0, true)]]
+    propagate 0 F = ([], F) ∧
+    propagate 1 F = ([(0, true)], [[(1, true)], [(1, false), (2, true)]]) ∧
+    propagate 3 F = ([(0, true), (1, true), (2, true)], []) ∧ propagate 9 F = propagate 3 F := by
+  decide
+
+/-- With too small a bound the search says `none` without a reason. The size is always enough. -/
+example : let F : CNF ℕ := [[(0, true), (1, true)], [(0, false), (1, false)]]
+    dpllAux 0 F = none ∧ dpllAux 1 F = none ∧ (dpllAux (size F) F).isSome ∧
+    dpllAux 0 ([] : CNF ℕ) = some [] := by decide +kernel
+
+/-- The first literal for a variable counts, and variables without a literal are false. -/
+example : let v := valuation [((0 : ℕ), true), (1, false), (0, false), (2, true)]
+    [v 0, v 1, v 2, v 3] = [true, false, true, false] := by decide
 
 /-! ### Compactness and resolution for infinite sets -/
 
@@ -131,6 +164,35 @@ example : let P : Finset (Fin 2) → Prop := fun s => s.card % 2 = 0
     obtain ⟨x, hx, -⟩ := h.prop ∅ this
     exact Finset.notMem_empty x hx
 
+/-- A hitting set meets every set of the family. Nothing is needed for the empty family, and nothing
+helps against the empty set. -/
+example : let 𝓗 : Set (Finset ℕ) := {{0, 1}, {1, 2}}
+    IsHittingSet 𝓗 {1} ∧ IsHittingSet 𝓗 {0, 2} ∧ ¬ IsHittingSet 𝓗 {0} ∧
+    IsHittingSet (∅ : Set (Finset ℕ)) ∅ ∧ ∀ H, ¬ IsHittingSet ({∅} : Set (Finset ℕ)) H := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [IsHittingSet]
+
+/-- The set `{0, 2}` is a minimal hitting set although `{1}` is smaller. The set `{0, 1}` is a
+hitting set and not minimal. -/
+example : let 𝓗 : Set (Finset ℕ) := {{0, 1}, {1, 2}}
+    IsMinimalHittingSet 𝓗 {0, 2} ∧ ¬ IsMinimalHittingSet 𝓗 {0, 1} := by
+  constructor
+  · refine ⟨by simp [IsHittingSet], fun H hH _ x hx => ?_⟩
+    simp only [IsHittingSet, Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp,
+      forall_eq, Finset.mem_insert, Finset.mem_singleton, exists_eq_or_imp, exists_eq_left] at hH hx
+    have h1 : (1 : ℕ) ∉ H := fun h => absurd (‹H ≤ _› h) (by decide)
+    rcases hx with rfl | rfl
+    · exact hH.1.resolve_right h1
+    · exact hH.2.resolve_left h1
+  · intro h
+    exact absurd (h.le_of_le (y := {1}) (by simp [IsHittingSet]) (by simp) (by simp : 0 ∈ _))
+      (by decide)
+
+/-- The extractor for an abstract property, here to contain `1` and `2`. An element is dropped if
+the rest still has the property. What is in the second argument is kept. -/
+example : let both : List ℕ → Bool := fun s => s.contains 1 && s.contains 2
+    shrink both [] [3, 1, 2, 1] = [2, 1] ∧ shrink both [3] [1, 2] = [3, 1, 2] ∧
+    shrink both [] [1, 3] = [1, 3] := by decide
+
 /-- The extractor needs unsatisfiable input. On satisfiable input it returns the whole list. -/
 example : minimalCore ([[(0, true)], [(1, true)]] : CNF ℕ) = [[(0, true)], [(1, true)]] := by
   decide +kernel
@@ -187,6 +249,52 @@ example : IsHorn ({(0, false), (1, false), (2, true)} : Clause ℕ) := by
 
 example : IsHorn (∅ : Clause ℕ) ∧ ¬ IsHorn ({(0, true), (1, true)} : Clause ℕ) :=
   ⟨fun x y h => by simp at h, fun h => by simpa using h 0 1 (by simp) (by simp)⟩
+
+/-- For Horn clauses that are satisfiable, `leastModel` is the least model. -/
+example {S : Set (Clause ℕ)} (hS : ∀ C ∈ S, IsHorn C) (h : Satisfiable S) :
+    IsLeast {v | Models v S} (leastModel S) :=
+  ⟨models_leastModel hS h, fun _ => leastModel_le⟩
+
+/-- The clauses `x₀`, `x₀ → x₁` and `x₂ → x₃`. -/
+def facts : Set (Clause ℕ) := {{(0, true)}, {(0, false), (1, true)}, {(2, false), (3, true)}}
+
+/-- The least model makes `x₀` and `x₁` true, and nothing else. -/
+example : leastModel facts = fun x => decide (x < 2) := by
+  have horn : ∀ C ∈ facts, IsHorn C := by
+    rintro C (rfl | rfl | rfl) x y hx hy <;> simp at hx hy <;> rw [hx, hy]
+  have model : Models (fun x => decide (x < 2)) facts := by
+    rintro C (rfl | rfl | rfl) <;> decide
+  refine le_antisymm (leastModel_le model) fun x => ?_
+  have h := models_leastModel horn ⟨_, model⟩
+  have h₀ : leastModel facts 0 = true := by
+    simpa [HoldsLiteral] using h {(0, true)} (.inl rfl)
+  have h₁ : leastModel facts 1 = true := by
+    simpa [HoldsClause, HoldsLiteral, h₀] using h {(0, false), (1, true)} (.inr (.inl rfl))
+  match x with
+  | 0 => exact h₀.ge
+  | 1 => exact h₁.ge
+  | n + 2 => exact (decide_eq_false (by omega : ¬ n + 2 < 2)).trans_le (Bool.false_le _)
+
+/-- The name fits only for Horn clauses that are satisfiable. For `x₀ ∨ x₁` no variable is true in
+all models, so everything is false, and this is no model. Without a model everything is true. -/
+example : let S : Set (Clause ℕ) := {{(0, true), (1, true)}}
+    leastModel S = (fun _ => false) ∧ ¬ Models (leastModel S) S ∧
+    leastModel ({∅} : Set (Clause ℕ)) = fun _ => true := by
+  intro S
+  have h : leastModel S = fun _ => false := by
+    refine le_antisymm (fun x => ?_) fun x => Bool.false_le _
+    have hv (a : ℕ) (ha : a = 0 ∨ a = 1) : Models (fun y => decide (y = a)) S := by
+      rcases ha with rfl | rfl <;> simp [S, Models, HoldsClause, HoldsLiteral]
+    have h₀ := leastModel_le (hv 0 (.inl rfl)) x
+    have h₁ := leastModel_le (hv 1 (.inr rfl)) x
+    by_cases hx : x = 0
+    · subst hx; exact h₁
+    · simpa [hx] using h₀
+  refine ⟨h, ?_, ?_⟩
+  · rw [h]; simp [S, Models, HoldsClause, HoldsLiteral]
+  · funext x
+    simp only [leastModel, decide_eq_true_eq]
+    exact fun v hv => absurd (hv ∅ rfl) (not_holdsClause_empty v)
 
 /-- `horn_definable_iff` needs finitely many variables. The valuations that make only finitely many
 variables true are closed under conjunction. But every set of clauses that holds in all of them also

@@ -12,4 +12,5 @@ public import Satisfiability.Dpll
 public import Satisfiability.Horn
 public import Satisfiability.Pigeonhole
 public import Satisfiability.Resolution
+public import Satisfiability.StdSat
 public import Satisfiability.TwoSat

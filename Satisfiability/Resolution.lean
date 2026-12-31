@@ -33,8 +33,6 @@ Both completeness theorems hold for infinite sets of clauses too, by compactness
 
 namespace Satisfiability
 
-open Std.Sat (Literal)
-
 universe u
 
 variable {α : Type u} [DecidableEq α] {S T : Set (Clause α)} {C D : Clause α} {l k : Literal α}
@@ -70,6 +68,7 @@ theorem Derivable.entails (h : Derivable S C) : Entails S C := by
   | ax h => exact hv _ h
   | resolve l _ _ _ _ ih₁ ih₂ => exact holdsClause_resolvent ih₁ ih₂
 
+/-- More clauses derive more. -/
 theorem Derivable.mono (h : Derivable S C) (hST : S ⊆ T) : Derivable T C := by
   induction h with
   | ax h => exact .ax (hST h)

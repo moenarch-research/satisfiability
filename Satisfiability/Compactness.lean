@@ -29,6 +29,7 @@ universe u
 
 variable {α : Type u} {S : Set (Clause α)}
 
+/-- The valuations that make a clause true are a closed set in the product topology. -/
 theorem isClosed_holdsClause (C : Clause α) : IsClosed {v : α → Bool | HoldsClause v C} := by
   have h : {v : α → Bool | HoldsClause v C} =
       ⋃ l ∈ C, (fun v : α → Bool => v l.1) ⁻¹' {l.2} := by
