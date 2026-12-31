@@ -36,8 +36,6 @@ used.
 
 namespace Satisfiability
 
-open Std.Sat (Literal)
-
 universe u
 
 variable {α : Type u} [DecidableEq α] {F : CNF α} {l : Literal α} {v : α → Bool}
@@ -49,6 +47,7 @@ others. -/
 def assign (l : Literal α) (F : CNF α) : CNF α :=
   (F.filter (l ∉ ·)).map (·.filter (· ≠ l.negate))
 
+/-- `assign` does for lists what `restrict` does for sets of clauses. -/
 theorem ofLists_assign : (ofLists (assign l F) : Set (Clause α)) = restrict l ↑(ofLists F) := by
   ext C
   simp only [assign, restrict, Finset.mem_coe, mem_ofLists, List.mem_map, List.mem_filter,
@@ -120,6 +119,7 @@ def findUnit (F : CNF α) : Option (Literal α) :=
     | _ => none
 
 omit [DecidableEq α] in
+/-- A literal found by `findUnit` is a clause of the list. -/
 theorem mem_of_findUnit (h : findUnit F = some l) : [l] ∈ F := by
   obtain ⟨C, hC, h⟩ := List.exists_of_findSome?_eq_some h
   split at h
@@ -127,6 +127,7 @@ theorem mem_of_findUnit (h : findUnit F = some l) : [l] ∈ F := by
   · simp at h
 
 omit [DecidableEq α] in
+/-- `findUnit` finds nothing iff there is no clause with exactly one literal. -/
 theorem findUnit_eq_none : findUnit F = none ↔ ∀ l, [l] ∉ F := by
   rw [findUnit, List.findSome?_eq_none_iff]
   constructor
@@ -148,6 +149,7 @@ def propagate : ℕ → CNF α → List (Literal α) × CNF α
 def unitPropagation (F : CNF α) : List (Literal α) × CNF α :=
   propagate (size F) F
 
+/-- A model makes the literal of every unit clause true. -/
 theorem holdsLiteral_of_unit_mem (h : [l] ∈ F) (hv : Models v ↑(ofLists F)) :
     HoldsLiteral v l := by
   simpa using models_ofLists.mp hv _ h
@@ -252,6 +254,7 @@ theorem models_valuation_cons {M : List (Literal α)}
   rw [ofLists_assign] at h
   exact h.update
 
+/-- What the search returns is a model, for every bound. -/
 theorem models_of_dpllAux {n : ℕ} {M : List (Literal α)} (h : dpllAux n F = some M) :
     Models (valuation M) ↑(ofLists F) := by
   induction n generalizing F M with
@@ -296,6 +299,7 @@ theorem models_update_of_negate_notMem (hl : l.negate ∉ F.flatten) (hv : Model
     · exact absurd (List.mem_flatten.mpr ⟨C, hC, hk⟩) hl
   · exact (holdsLiteral_update_of_ne he).mpr hvk
 
+/-- If the bound is at least the size, then the search finds a model of satisfiable clauses. -/
 theorem isSome_dpllAux {n : ℕ} (hn : size F ≤ n)
     (hF : Satisfiable (ofLists F : Set (Clause α))) : (dpllAux n F).isSome := by
   have hnil : ∀ {G : CNF α}, Satisfiable (ofLists G : Set (Clause α)) → [] ∉ G := fun hG h =>
@@ -390,9 +394,5 @@ theorem entails_iff_dpll {C : List (Literal α)} :
 
 instance (F : CNF α) (C : List (Literal α)) : Decidable (Entails ↑(ofLists F) C.toFinset) :=
   decidable_of_iff _ entails_iff_dpll.symm
-
-/-- The solver decides satisfiability for formulas of Lean's standard library. -/
-theorem dpll_ofStd_eq_none_iff {F : Std.Sat.CNF α} : dpll (ofStd F) = none ↔ F.Unsat := by
-  rw [dpll_eq_none_iff, unsat_iff_not_satisfiable]
 
 end Satisfiability

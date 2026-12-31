@@ -9,13 +9,12 @@ public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Finset.Lattice.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Logic.Function.Basic
-public import Std.Sat.CNF
 
 /-!
 # Clauses and satisfiability
 
-A literal is a variable together with a truth value, as in Lean's own `Std.Sat.Literal`. A clause is
-a finite set of literals, read as their disjunction. A set of clauses is read as their conjunction.
+A literal is a variable together with a truth value. A clause is a finite set of literals, read as
+their disjunction. A set of clauses is read as their conjunction.
 
 Programs need an order in which to look at clauses, so the solver works with `CNF`, lists of lists
 of literals. `ofLists` forgets the order, and all theorems are stated for sets of clauses.
@@ -24,7 +23,6 @@ of literals. `ofLists` forgets the order, and all theorems are stated for sets o
 * `restrict`: the clauses that remain once a literal is taken to be true, and how its models relate
   to those of the whole set.
 * `entails_iff`: entailment as unsatisfiability.
-* `sat_iff_models`: agreement with the semantics of `Std.Sat.CNF` in Lean's standard library.
 
 ## References
 
@@ -37,11 +35,15 @@ of literals. `ofLists` forgets the order, and all theorems are stated for sets o
 
 namespace Satisfiability
 
-open Std.Sat (Literal)
-
 universe u
 
 variable {α : Type u}
+
+/-- The literal `(x, true)` says that the variable `x` is true, and `(x, false)` that it is false. -/
+abbrev Literal (α : Type u) := α × Bool
+
+/-- The opposite literal. -/
+def Literal.negate (l : Literal α) : Literal α := (l.1, !l.2)
 
 /-- A clause is a finite set of literals, read as a disjunction. -/
 abbrev Clause (α : Type u) := Finset (Literal α)
@@ -82,6 +84,7 @@ theorem negate_ne (l : Literal α) : l.negate ≠ l := fun h => by
 theorem negate_inj {l k : Literal α} : l.negate = k.negate ↔ l = k :=
   ⟨fun h => by simpa using congrArg Literal.negate h, fun h => h ▸ rfl⟩
 
+/-- The opposite of a literal is true iff the literal is not. -/
 @[simp]
 theorem holdsLiteral_negate {v : α → Bool} {l : Literal α} :
     HoldsLiteral v l.negate ↔ ¬ HoldsLiteral v l := by
@@ -95,18 +98,22 @@ theorem eq_or_eq_negate {l k : Literal α} (h : l.1 = k.1) : l = k ∨ l = k.neg
   obtain rfl : x = y := h
   cases a <;> cases b <;> simp [Literal.negate]
 
+/-- The empty clause is never true. -/
 theorem not_holdsClause_empty (v : α → Bool) : ¬ HoldsClause v (∅ : Clause α) := by
   simp [HoldsClause]
 
+/-- A clause with one literal is true iff the literal is. -/
 @[simp]
 theorem holdsClause_singleton {v : α → Bool} {l : Literal α} :
     HoldsClause v {l} ↔ HoldsLiteral v l := by
   simp [HoldsClause]
 
+/-- A clause stays true if literals are added. -/
 theorem HoldsClause.mono {v : α → Bool} {C D : Clause α} (h : HoldsClause v C) (hCD : C ⊆ D) :
     HoldsClause v D :=
   let ⟨l, hl, hv⟩ := h; ⟨l, hCD hl, hv⟩
 
+/-- A model of a set of clauses is a model of every subset. -/
 theorem Models.mono {v : α → Bool} {S T : Set (Clause α)} (h : Models v T) (hST : S ⊆ T) :
     Models v S :=
   fun C hC => h C (hST hC)
@@ -208,9 +215,11 @@ variable [DecidableEq α]
 def ofLists (F : CNF α) : Finset (Clause α) :=
   (F.map List.toFinset).toFinset
 
+/-- The clauses of `ofLists F` are the lists of `F` with order and repetitions forgotten. -/
 theorem mem_ofLists {F : CNF α} {C : Clause α} : C ∈ ofLists F ↔ ∃ D ∈ F, D.toFinset = C := by
   simp [ofLists]
 
+/-- A valuation is a model of `ofLists F` iff each list of `F` has a true literal. -/
 theorem models_ofLists {v : α → Bool} {F : CNF α} :
     Models v ↑(ofLists F) ↔ ∀ C ∈ F, ∃ l ∈ C, HoldsLiteral v l := by
   simp [Models, mem_ofLists, HoldsClause]
@@ -220,6 +229,7 @@ def eval (v : α → Bool) (F : CNF α) : Bool :=
   F.all fun C => C.any fun l => v l.1 == l.2
 
 omit [DecidableEq α] in
+/-- `eval` returns `true` iff each list has a true literal. -/
 theorem eval_eq_true {v : α → Bool} {F : CNF α} :
     eval v F = true ↔ ∀ C ∈ F, ∃ l ∈ C, HoldsLiteral v l := by
   simp [eval, HoldsLiteral]
@@ -233,23 +243,6 @@ theorem ofLists_subset {F G : CNF α} (h : F ⊆ G) : ofLists F ⊆ ofLists G :=
   rw [mem_ofLists] at hC ⊢
   obtain ⟨D, hD, rfl⟩ := hC
   exact ⟨D, h hD, rfl⟩
-
-/-- The lists of literals of a formula in the format of Lean's standard library. -/
-def ofStd (F : Std.Sat.CNF α) : CNF α :=
-  F.clauses.toList.map Std.Sat.CNF.Clause.literals
-
-/-- Satisfaction agrees with that of `Std.Sat.CNF`. -/
-theorem sat_iff_models {v : α → Bool} {F : Std.Sat.CNF α} :
-    F.Sat v ↔ Models v ↑(ofLists (ofStd F)) := by
-  rw [models_ofLists, Std.Sat.CNF.sat_iff_all_mem_sat]
-  simp only [Std.Sat.CNF.Clause.sat_iff_exists_mem_eq, ofStd, List.mem_map, forall_exists_index,
-    and_imp, forall_apply_eq_imp_iff₂, Array.mem_toList_iff,
-    Std.Sat.CNF.Internal.mem_iff, HoldsLiteral, Std.Sat.CNF.Clause.mem_literals_iff]
-
-/-- Unsatisfiability agrees with that of `Std.Sat.CNF`. -/
-theorem unsat_iff_not_satisfiable {F : Std.Sat.CNF α} :
-    F.Unsat ↔ ¬ Satisfiable (ofLists (ofStd F) : Set (Clause α)) := by
-  simp [Std.Sat.CNF.unsat_iff_not_sat, sat_iff_models, Satisfiable]
 
 end
 

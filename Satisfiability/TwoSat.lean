@@ -30,7 +30,6 @@ The set may be infinite. The proof reads off the paths from a refutation by reso
 
 namespace Satisfiability
 
-open Std.Sat (Literal)
 open Relation (ReflTransGen)
 
 universe u
@@ -73,6 +72,7 @@ theorem not_satisfiable_of_hasCycle (h : HasCycle S) : ¬ Satisfiable S := by
   | true => simpa [HoldsLiteral, hx] using holdsLiteral_of_path hv h₁ hx
   | false => simpa [HoldsLiteral, hx] using holdsLiteral_of_path hv h₂ hx
 
+/-- Paths from a literal to its opposite and back, whatever its sign, are a cycle. -/
 theorem hasCycle_of_paths (h₁ : Path S a.negate a) (h₂ : Path S a a.negate) : HasCycle S := by
   obtain ⟨x, b⟩ := a
   cases b

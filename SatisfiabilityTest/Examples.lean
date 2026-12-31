@@ -15,9 +15,9 @@ namespace SatisfiabilityTest
 open Satisfiability
 
 /-- The positive literal of `x`. -/
-abbrev pos {α : Type} (x : α) : Std.Sat.Literal α := (x, true)
+abbrev pos {α : Type} (x : α) : Literal α := (x, true)
 /-- The negative literal of `x`. -/
-abbrev neg {α : Type} (x : α) : Std.Sat.Literal α := (x, false)
+abbrev neg {α : Type} (x : α) : Literal α := (x, false)
 
 /-! ### The solver -/
 
@@ -111,7 +111,7 @@ example : Entails {{pos 0}} ({pos 0, pos 1} : Clause ℕ) ∧
 /-! ### Unsatisfiable cores -/
 
 /-- The constraints `x`, `¬x`, `¬x ∨ y` and `¬y`. -/
-def constraints : Fin 4 → List (Std.Sat.Literal (Fin 2)) :=
+def constraints : Fin 4 → List (Literal (Fin 2)) :=
   ![[pos 0], [neg 0], [neg 0, pos 1], [neg 1]]
 
 /-- The constraints with numbers in `s` can be satisfied together. -/
